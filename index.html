@@ -12,13 +12,7 @@
             --accent: #9b7a5a;
             --border: #ddd8cf;
         }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-
+        * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
             background-color: var(--bg);
             color: var(--ink);
@@ -27,7 +21,6 @@
             display: flex;
             flex-direction: column;
         }
-
         header {
             position: sticky;
             top: 0;
@@ -41,38 +34,17 @@
             justify-content: space-between;
             gap: 10px;
         }
-
-        .infos {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-
-        .badge {
-            background-color: var(--ink);
-            color: var(--bg);
-            padding: 4px 10px;
-            border-radius: 4px;
-            font-size: 12px;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-        }
-
-        .exo-label {
-            font-size: 14px;
-            font-weight: 600;
-            color: var(--accent);
-        }
-
-        .controles {
+        .infos, .controles {
             display: flex;
             align-items: center;
             gap: 8px;
             flex-wrap: wrap;
         }
-
+        .exo-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--accent);
+        }
         button, select, input {
             background-color: var(--bg);
             color: var(--ink);
@@ -83,17 +55,8 @@
             font-weight: 500;
             cursor: pointer;
         }
-
-        button:hover {
-            border-color: var(--accent);
-        }
-
-        input[type="number"] {
-            width: 68px;
-            text-align: center;
-            cursor: text;
-        }
-
+        button:hover { border-color: var(--accent); }
+        input[type="number"] { width: 68px; text-align: center; cursor: text; }
         .offset-group {
             display: flex;
             align-items: center;
@@ -103,17 +66,14 @@
             padding-left: 8px;
             border-left: 1px solid var(--border);
         }
-
         main {
             flex: 1;
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: flex-start;
             padding: 16px;
             overflow: auto;
         }
-
         .page-container {
             max-width: 960px;
             width: 100%;
@@ -123,23 +83,18 @@
             align-items: center;
             justify-content: center;
             min-height: 60vh;
-            position: relative;
         }
-
         img#page-img {
             width: 100%;
             height: auto;
             display: block;
-            transition: transform 0.15s ease;
             cursor: zoom-in;
         }
-
         img#page-img.zoomed {
             width: 155%;
             max-width: none;
             cursor: zoom-out;
         }
-
         .erreur {
             padding: 32px;
             text-align: center;
@@ -166,7 +121,7 @@
         <input type="number" id="input-page" min="1" value="1">
         <button id="btn-next" title="Page suivante (→)">Suiv. ▶</button>
 
-        <div class="offset-group" title="Décalage entre le numéro imprimé sur le livre et le numéro de page du PDF">
+        <div class="offset-group" title="Décalage entre le numéro imprimé sur le livre et le numéro de fichier">
             <span>Décalage PDF :</span>
             <input type="number" id="input-offset" value="0" style="width: 54px;">
         </div>
@@ -180,6 +135,11 @@
 </main>
 
 <script>
+    const DECALAGES_DEFAUT = {
+        "maths": 8,     // Page livre 78 -> fichier 86 (+8)
+        "physique": 10  // Page livre 234 -> fichier 244 (+10)
+    };
+
     const params = new URLSearchParams(window.location.search);
 
     let doc = params.get("doc") || "maths";
@@ -193,9 +153,10 @@
     const imgEl = document.getElementById("page-img");
     const container = document.getElementById("container");
 
-    // Récupère le décalage mémorisé pour chaque manuel (ex: couverture + sommaire = +2 pages)
     function chargerOffset(nomDoc) {
-        return parseInt(localStorage.getItem(`offset_${nomDoc}`) || "0", 10);
+        const sauvegarde = localStorage.getItem(`offset_v3_${nomDoc}`);
+        if (sauvegarde !== null) return parseInt(sauvegarde, 10);
+        return DECALAGES_DEFAUT[nomDoc] ?? 0;
     }
 
     selectDoc.value = doc;
@@ -203,7 +164,6 @@
     inputPage.value = pageLivre;
     inputOffset.value = chargerOffset(doc);
 
-    // Teste automatiquement les formats courants générés par pymupdf (page_0078.jpg, 0078.jpg, page_78.jpg, .webp)
     function tenterChargementImage(candidats, index = 0) {
         if (index >= candidats.length) {
             imgEl.style.display = "none";
@@ -213,7 +173,7 @@
                 err.className = "erreur";
                 container.appendChild(err);
             }
-            err.innerHTML = `Impossible de trouver l'image pour <strong>${doc}</strong> (fichier page <strong>${candidats[0]}</strong>).<br>Vérifie le nom exact des fichiers dans le dossier <code>${doc}/</code> sur GitHub.`;
+            err.innerHTML = `Impossible de trouver l'image pour <strong>${doc}</strong> (fichier <code>${candidats[0]}</code>).`;
             return;
         }
 
@@ -247,7 +207,6 @@
         document.title = `${exo ? exo + " · " : ""}Page ${pageLivre} (${doc})`;
         tenterChargementImage(candidats);
 
-        // Met à jour l'URL sans recharger la page
         const nouvelleUrl = new URL(window.location.href);
         nouvelleUrl.searchParams.set("doc", doc);
         nouvelleUrl.searchParams.set("page", pageLivre);
@@ -281,13 +240,11 @@
     });
 
     inputOffset.addEventListener("change", () => {
-        localStorage.setItem(`offset_${doc}`, inputOffset.value);
+        localStorage.setItem(`offset_v3_${doc}`, inputOffset.value);
         afficherPage();
     });
 
-    imgEl.addEventListener("click", () => {
-        imgEl.classList.toggle("zoomed");
-    });
+    imgEl.addEventListener("click", () => imgEl.classList.toggle("zoomed"));
 
     document.addEventListener("keydown", (e) => {
         if (document.activeElement.tagName === "INPUT") return;
