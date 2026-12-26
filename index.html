@@ -136,7 +136,7 @@
 
 <script>
     const DECALAGES_DEFAUT = {
-        "maths": 8,     // Page livre 78 -> fichier 86 (+8)
+        "maths": -7,    // Page livre 94 -> fichier 87 (-7), donc page 78 -> fichier 71
         "physique": 10  // Page livre 234 -> fichier 244 (+10)
     };
 
@@ -154,7 +154,7 @@
     const container = document.getElementById("container");
 
     function chargerOffset(nomDoc) {
-        const sauvegarde = localStorage.getItem(`offset_v3_${nomDoc}`);
+        const sauvegarde = localStorage.getItem(`offset_v4_${nomDoc}`);
         if (sauvegarde !== null) return parseInt(sauvegarde, 10);
         return DECALAGES_DEFAUT[nomDoc] ?? 0;
     }
@@ -240,7 +240,7 @@
     });
 
     inputOffset.addEventListener("change", () => {
-        localStorage.setItem(`offset_v3_${doc}`, inputOffset.value);
+        localStorage.setItem(`offset_v4_${doc}`, inputOffset.value);
         afficherPage();
     });
 
